@@ -22,9 +22,6 @@ A simple launcher designed to bring the Quake gaming experience together in one 
 - Random map at random difficulties.
 
 # Features planned
-- Engine identification overhaul - done (v0.9.4)
-- Shared folder support for all games - done (v0.9.5)
-- Parent folder support - done (v0.9.7)
 - Custom engine/episode support - in progress (v2.0)
 - Support for other games - not planned yet
 - Linux version - not planned yet
