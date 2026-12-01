@@ -14,12 +14,12 @@ A simple launcher designed to bring the Quake gaming experience together in one 
 - Automatic map detection from pak/pk3/zip/custom folders.
 - Automatic demo detection.
 - Difficulty settings for any existing map.
+- Custom profiles for singleplayer and multiplayer.
+- Custom resolution support/arguments.
 - Command line preview based on custom selection.
 - Extra arguments that can be added manually.
-- Custom resolution support/arguments.
 - Multiplayer settings and deathmatch rules.
 - Random map at random difficulties.
-- Custom profiles for singleplayer/multiplayer.
 
 # Features planned
 - Engine identification overhaul - done (v0.9.4)
