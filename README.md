@@ -1,6 +1,7 @@
 # Tiny Quake Launcher
 <img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/e09ce256-6e9b-4374-9a3c-6ee5a4a2b4c6" />
 
+# Description
 A simple launcher for Quake 1/2/3 and their mods/mission packs.
 
 # Preview
