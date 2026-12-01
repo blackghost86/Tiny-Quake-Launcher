@@ -16,9 +16,9 @@ A simple launcher designed to bring the Quake gaming experience together in one 
 - Difficulty settings for any existing map.
 - Custom profiles for singleplayer and multiplayer.
 - Custom resolution support/arguments.
+- Multiplayer settings and deathmatch rules.
 - Command line preview based on custom selection.
 - Extra arguments that can be added manually.
-- Multiplayer settings and deathmatch rules.
 - Random map at random difficulties.
 
 # Features planned
