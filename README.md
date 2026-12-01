@@ -2,7 +2,7 @@
 <img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/e09ce256-6e9b-4374-9a3c-6ee5a4a2b4c6" />
 
 # Description
-A simple launcher designed to bring the Quake gaming experience together in one place. Built with love for the Quake community, keeping the legacy alive, one frag at a time.
+A simple launcher designed to bring the Quake gaming experience together in one place. Easily manage your games with a focus on simplicity. Built with love for the Quake community, keeping the legacy alive, one frag at a time.
 
 # Preview
 <img width="380" height="699" alt="image" src="https://github.com/user-attachments/assets/5452a6e5-79fa-469b-a1a3-cc4dc0ad4b54" />
