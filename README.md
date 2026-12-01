@@ -3,6 +3,7 @@
 
 A simple launcher for Quake 1/2/3 and their mods/mission packs.
 
+# Preview
 <img width="380" height="699" alt="image" src="https://github.com/user-attachments/assets/5452a6e5-79fa-469b-a1a3-cc4dc0ad4b54" />
 
 # Features
