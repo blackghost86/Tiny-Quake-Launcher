@@ -19,41 +19,13 @@ A simple launcher designed to bring the Quake gaming experience together in one 
 - Custom resolution support/arguments.
 - Multiplayer settings and deathmatch rules.
 - Random map at random difficulties.
+- Custom profiles for singleplayer/multiplayer.
 
 # Features planned
-Quake:
-- Dawn of the Machine support - done (v0.2)
-- Quake GOG + Quake (Steam) support - done (v0.9.6)
-- Vanilla Quake (Windows) support - done (v0.9.6)
-- Multiplayer support - done (v1.0)
-
-Quake 2:
-- Quake 2 support - done (v0.7)
-- Call of the Void support - done (v0.9.5)
-- Quake 2 GOG + Quake 2 (Steam) support - done (v0.9.5)
-- Vanilla Quake 2 (Windows) support - done (v0.9.6)
-- Multiplayer support - done (v1.0)
-
-Quake 3:
-- Base game + expansion support - done (v0.9.9)
-- Proper multiplayer support - done (v1.0)
-- Proper demo support - done (v1.0)
-
-All games:
-- Custom resolution support - done (v0.9.9)
-- Proper demo support - done (v1.0)
-- Random map at random difficulty (v1.1)
-- Custom profiles - done (v1.2)
-
-UI:
-- UI revamp for main window and its tabs - done (v1.4)
-- Revised footer and added status text - done (v1.6)
-- Revised some bottom messages - done (v1.7)
-
-Other:
 - Engine identification overhaul - done (v0.9.4)
 - Shared folder support for all games - done (v0.9.5)
 - Parent folder support - done (v0.9.7)
+- Custom engine/episode support - in progress (v2.0)
 - Support for other games - not planned yet
 - Linux version - not planned yet
 
