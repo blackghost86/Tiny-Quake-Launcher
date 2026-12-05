@@ -1,5 +1,5 @@
 # Tiny Quake Launcher
-<img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/f37bbcf8-5ee5-49e5-b452-e332f0aa0e2d" />
+<img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/719a25a8-8e94-4310-8892-7d711d5e9b31" />
 
 # Description
 A simple launcher designed to bring the Quake gaming experience together in one place. Easily manage your games with a focus on simplicity. Built with love for the Quake community, keeping the spirit of classic FPS gaming alive.
