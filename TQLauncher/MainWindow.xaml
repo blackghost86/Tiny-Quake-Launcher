@@ -72,10 +72,12 @@
                     <!-- Version number -->
                     <TextBlock
                         Grid.Row="0"
-                        Text="v1.6"
+                        Text="v1.7"
                         Foreground="#B0B0B0"
                         HorizontalAlignment="Right"
-                        VerticalAlignment="Center"/>
+                        VerticalAlignment="Center"
+                        MouseLeftButtonDown="VersionText_MouseLeftButtonDown"/>
+                    <!-- Horizontal separator -->
                     <Border
                         Grid.Row="0"
                         Height="1"
@@ -83,6 +85,7 @@
                         VerticalAlignment="Bottom"
                         Margin="-20,0,-20,0"
                         IsHitTestVisible="False"/>
+                    <!-- Tab content-->
                     <ContentPresenter
                         Grid.Row="1"
                         Margin="0,0,0,0"
@@ -736,7 +739,7 @@
                         x:Name="StatusText"
                         Grid.Row="1"
                         Grid.Column="0"
-                        Text="Select your Quake folder."
+                        Text="Select your local Quake folder."
                         VerticalAlignment="Center"/>
 
                     <!-- Vertical separator -->
@@ -745,7 +748,7 @@
                         Grid.Column="1"
                         Grid.RowSpan="2"
                         Width="1"
-                        Margin="0,0,20,-8"
+                        Margin="0,0,10,-8"
                         Background="#DEDEDE"
                         VerticalAlignment="Stretch"
                         IsHitTestVisible="False"/>
@@ -756,6 +759,7 @@
                         Grid.Row="1"
                         Grid.Column="2"
                         Text="Ready"
+                        Margin="10,0,0,0"
                         Foreground="Black"
                         HorizontalAlignment="Center"
                         TextAlignment="Center"
@@ -766,15 +770,13 @@
         </TabItem>
 
         <!-- Multiplayer tab -->
-        <TabItem x:Name="MultiplayerTab" Header="Multiplayer">
-            <TabItem.HeaderTemplate>
-                <DataTemplate>
-                    <TextBlock
-                            Text="{Binding}"
-                            ToolTip="{Binding ToolTip, RelativeSource={RelativeSource AncestorType={x:Type TabItem}}}"
-                            MouseLeftButtonDown="MultiplayerHeader_MouseLeftButtonDown"/>
-                </DataTemplate>
-            </TabItem.HeaderTemplate>
+        <TabItem x:Name="MultiplayerTab">
+            <TabItem.Header>
+                <TextBlock
+                    x:Name="MultiplayerHeaderText"
+                    Text="Multiplayer"
+                    MouseLeftButtonDown="MultiplayerHeader_MouseLeftButtonDown"/>
+            </TabItem.Header>
             <local:MainWindowMultiplayer />
         </TabItem>
 

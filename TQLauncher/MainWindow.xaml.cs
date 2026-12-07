@@ -116,6 +116,7 @@ public partial class MainWindow : Window
     private readonly QuakeHandler quakeHandler = new();
 
     private readonly Quake2Handler quake2Handler = new();
+
     private readonly Quake3Handler quake3Handler = new();
 
     private static readonly string SettingsFolder =
@@ -134,6 +135,8 @@ public partial class MainWindow : Window
     private bool restoreDifficultySelectionCleared;
 
     private bool restoringSavedSelections;
+
+    private bool suppressSelectionStatusMessages;
 
     private bool demoSelectionActive;
 
@@ -155,6 +158,7 @@ public partial class MainWindow : Window
     private bool loadingProfiles;
 
     private int activeLoadingOperations;
+
     private bool detectingMissionPacks;
 
     private readonly LauncherProfile noProfilePlaceholder =
@@ -168,7 +172,7 @@ public partial class MainWindow : Window
         MultiplayerTab.Foreground = multiplayerDisabled
             ? System.Windows.Media.Brushes.DarkGray
             : System.Windows.Media.Brushes.Black;
-        MultiplayerTab.ToolTip = multiplayerDisabled
+        MultiplayerHeaderText.ToolTip = multiplayerDisabled
             ? "Multiplayer tab can be enabled with triple click"
             : "Multiplayer settings for online play and custom maps";
 
@@ -315,7 +319,7 @@ public partial class MainWindow : Window
             MultiplayerTab.Foreground = multiplayerDisabled
                 ? System.Windows.Media.Brushes.DarkGray
                 : System.Windows.Media.Brushes.Black;
-            MultiplayerTab.ToolTip = multiplayerDisabled
+            MultiplayerHeaderText.ToolTip = multiplayerDisabled
                 ? "Multiplayer tab can be enabled with triple click"
                 : "Multiplayer settings for online play and custom maps";
 
@@ -380,12 +384,105 @@ public partial class MainWindow : Window
         }
     }
 
+    private void VersionText_MouseLeftButtonDown(
+        object sender,
+        MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 3)
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "https://github.com/blackghost86/Tiny-Quake-Launcher/releases",
+                UseShellExecute = true
+            });
+
+            e.Handled = true;
+        }
+    }
+
+    private void ClearGameSelectionsForEmptyFolder()
+    {
+        bool previousRestoringState =
+            restoringSavedSelections;
+
+        restoringSavedSelections = true;
+
+        try
+        {
+            // Leave ProfileComboBox untouched. Every game-related selector
+            // starts empty when there is no valid saved game folder.
+            ResolutionComboBox.Items.Clear();
+            ResolutionComboBox.SelectedIndex = -1;
+            ResolutionComboBox.IsEnabled = true;
+
+            EngineComboBox.Items.Clear();
+            EngineComboBox.SelectedIndex = -1;
+            EngineComboBox.IsEnabled = true;
+
+            MissionComboBox.Items.Clear();
+            MissionComboBox.SelectedIndex = -1;
+            MissionComboBox.IsEnabled = true;
+            MissionComboBox.ToolTip = null;
+
+            MapComboBox.Items.Clear();
+            MapComboBox.SelectedIndex = -1;
+            MapComboBox.IsEnabled = true;
+            MapComboBox.ToolTip = null;
+            MapLabel.IsEnabled = true;
+            MapLabel.Foreground =
+                System.Windows.SystemColors.ControlTextBrush;
+
+            DifficultyComboBox.Items.Clear();
+            DifficultyComboBox.SelectedIndex = -1;
+            DifficultyComboBox.IsEnabled = true;
+            DifficultyLabel.IsEnabled = true;
+            DifficultyLabel.Foreground =
+                System.Windows.SystemColors.ControlTextBrush;
+
+            DemoComboBox.Items.Clear();
+            DemoComboBox.SelectedIndex = -1;
+            DemoComboBox.IsEnabled = true;
+            DemoComboBox.ToolTip = null;
+            DemoLabel.IsEnabled = true;
+            DemoComboBox.Foreground =
+                System.Windows.SystemColors.ControlTextBrush;
+            DemoLabel.Foreground =
+                System.Windows.SystemColors.ControlTextBrush;
+
+            demoSelectionActive = false;
+            restoreMapSelectionCleared = false;
+            restoreDifficultySelectionCleared = false;
+
+            ClearResolutionButton.IsEnabled = false;
+            ClearMapButton.IsEnabled = false;
+            ClearDifficultyButton.IsEnabled = false;
+            ClearDemoButton.IsEnabled = false;
+
+            RefreshEnginesButton.IsEnabled = false;
+            RefreshEpisodesButton.IsEnabled = false;
+
+            UpdateCommandArguments();
+        }
+        finally
+        {
+            restoringSavedSelections =
+                previousRestoringState;
+        }
+
+        // Keep Clear buttons unavailable after selector updates.
+        ClearResolutionButton.IsEnabled = false;
+        ClearMapButton.IsEnabled = false;
+        ClearDifficultyButton.IsEnabled = false;
+        ClearDemoButton.IsEnabled = false;
+    }
+
     private void LoadSavedQuakeFolder()
     {
         try
         {
             if (!File.Exists(SettingsFile))
             {
+                ClearGameSelectionsForEmptyFolder();
                 return;
             }
 
@@ -398,13 +495,16 @@ public partial class MainWindow : Window
             if (settings == null ||
                 string.IsNullOrWhiteSpace(settings.QuakeFolder))
             {
+                ClearGameSelectionsForEmptyFolder();
                 return;
             }
 
             if (!Directory.Exists(settings.QuakeFolder))
             {
+                ClearGameSelectionsForEmptyFolder();
+
                 System.Windows.MessageBox.Show(
-                    "Quake folder was moved or deleted.",
+                    "Game folder was moved or deleted.",
                     "Singleplayer warning",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -754,6 +854,7 @@ public partial class MainWindow : Window
 
     private void LoadProfiles()
     {
+        bool previousLoadingProfiles = loadingProfiles;
         loadingProfiles = true;
 
         try
@@ -772,7 +873,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            loadingProfiles = false;
+            loadingProfiles = previousLoadingProfiles;
         }
     }
 
@@ -835,19 +936,30 @@ public partial class MainWindow : Window
         profiles.AddOrReplace(profile);
         profiles.Save("TQLauncherTab1Profiles.json");
 
-        LoadProfiles();
+        // Saving profile should not trigger a profile load.
+        bool previousLoadingProfiles = loadingProfiles;
+        loadingProfiles = true;
 
-        ProfileComboBox.SelectedItem =
-            ProfileComboBox.Items
-                .OfType<LauncherProfile>()
-                .FirstOrDefault(
-                    item => string.Equals(
-                        item.Name,
-                        profile.Name,
-                        StringComparison.OrdinalIgnoreCase));
+        try
+        {
+            LoadProfiles();
+
+            ProfileComboBox.SelectedItem =
+                ProfileComboBox.Items
+                    .OfType<LauncherProfile>()
+                    .FirstOrDefault(
+                        item => string.Equals(
+                            item.Name,
+                            profile.Name,
+                            StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            loadingProfiles = previousLoadingProfiles;
+        }
 
         StatusText.Text =
-            $"Saved {profile.Name} profile.";
+            $"{profile.Name} profile saved.";
     }
 
     private void DeleteProfileButton_Click(
@@ -885,7 +997,7 @@ public partial class MainWindow : Window
             ProfileComboBox.SelectedItem = noProfilePlaceholder;
 
             StatusText.Text =
-                $"Deleted {profile.Name} profile.";
+                $"{profile.Name} profile deleted.";
         }
     }
 
@@ -1096,7 +1208,7 @@ public partial class MainWindow : Window
 
             // Status text for loading a custom singleplayer profile.
             StatusText.Text =
-                $"Loaded {profile.Name} profile.";
+                $"{profile.Name} profile loaded.";
         }
         finally
         {
@@ -1111,7 +1223,7 @@ public partial class MainWindow : Window
         System.Windows.Window dialog =
             new()
             {
-                Title = "Save singleplayer profile",
+                Title = "Save profile",
                 Width = 360,
                 Height = 150,
                 WindowStartupLocation =
@@ -1262,7 +1374,7 @@ public partial class MainWindow : Window
                 // Default difficulty is always set to Normal.
                 if (DifficultyComboBox.Items.Count > 1)
                 {
-                    DifficultyComboBox.SelectedIndex = 3;
+                    SelectNormalDifficultySilently();
                 }
 
                 UpdateDifficultyControlsState();
@@ -1301,8 +1413,11 @@ public partial class MainWindow : Window
 
         if (!Directory.Exists(folder))
         {
-            StatusText.Text =
-                $"Game folder not found:\n{folder}";
+            System.Windows.MessageBox.Show(
+                "Game folder not found. Try again.",
+                "Warning",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
             return;
         }
 
@@ -1323,7 +1438,7 @@ public partial class MainWindow : Window
 
             if (DifficultyComboBox.Items.Count > 1)
             {
-                DifficultyComboBox.SelectedIndex = 3;
+                SelectNormalDifficultySilently();
             }
         });
     }
@@ -1699,9 +1814,12 @@ public partial class MainWindow : Window
         object sender,
         SelectionChangedEventArgs e)
     {
+        Resolution? selectedResolution =
+            ResolutionComboBox.SelectedItem as Resolution;
+
         bool hasResolution =
-            ResolutionComboBox.SelectedItem is Resolution resolution &&
-            !resolution.IsDefault;
+            selectedResolution != null &&
+            !selectedResolution.IsDefault;
 
         ClearResolutionButton.IsEnabled =
             hasResolution;
@@ -1712,6 +1830,16 @@ public partial class MainWindow : Window
         }
 
         UpdateCommandArguments();
+
+        if (!restoringSavedSelections &&
+            !suppressSelectionStatusMessages &&
+            selectedResolution != null)
+        {
+            StatusText.Text =
+                selectedResolution.IsDefault
+                    ? "Default resolution selected."
+                    : $"{selectedResolution.DisplayName} resolution selected.";
+        }
     }
 
     private void ClearResolutionButton_Click(
@@ -2033,7 +2161,7 @@ public partial class MainWindow : Window
                 .DetectMissionPacks(folder);
 
         // These names can represent separate Quake installations when a
-        // parent folder such as "Games" contains multiple Quake folders.
+        // parent folder such as "Games" contains multiple folders.
         // They are not QS/QSS episodes.
         detected.RemoveAll(
             missionPack =>
@@ -2401,7 +2529,7 @@ public partial class MainWindow : Window
             // options and use Normal difficulty as the default.
             if (DifficultyComboBox.Items.Count > 3)
             {
-                DifficultyComboBox.SelectedIndex = 3;
+                SelectNormalDifficultySilently();
             }
             else
             {
@@ -3255,7 +3383,7 @@ public partial class MainWindow : Window
             !Directory.Exists(quakeFolder))
         {
             StatusText.Text =
-                "Select a valid Quake game folder first.";
+                "Select a valid Quake folder.";
             return;
         }
 
@@ -3271,57 +3399,49 @@ public partial class MainWindow : Window
                 currentEngine?.Game ?? QuakeGame.Quake1;
 
             suppressNoEpisodeWarning = true;
+            suppressSelectionStatusMessages = true;
 
             try
             {
                 DetectEngines(quakeFolder);
+
+                Engine? refreshedEngine =
+                    EngineComboBox.Items
+                        .OfType<Engine>()
+                        .FirstOrDefault(
+                            engine =>
+                                string.Equals(
+                                    engine.ExecutablePath,
+                                    currentEnginePath,
+                                    StringComparison.OrdinalIgnoreCase) &&
+                                engine.Game == currentEngineGame);
+
+                if (refreshedEngine != null)
+                {
+                    EngineComboBox.SelectedItem =
+                        refreshedEngine;
+                }
+
+                // Refresh the episode list explicitly, even when the same
+                // engine remains selected and its SelectionChanged event
+                // therefore does not run.
+                if (EngineComboBox.Items.Count > 0)
+                {
+                    DetectMissionPacks(quakeFolder);
+                    RefreshEpisodesButton.IsEnabled =
+                        MissionComboBox.Items.Count > 0;
+                }
             }
             finally
             {
+                suppressSelectionStatusMessages = false;
                 suppressNoEpisodeWarning = false;
             }
 
-
-            Engine? refreshedEngine =
-                EngineComboBox.Items
-                    .OfType<Engine>()
-                    .FirstOrDefault(
-                        engine =>
-                            string.Equals(
-                                engine.ExecutablePath,
-                                currentEnginePath,
-                                StringComparison.OrdinalIgnoreCase) &&
-                            engine.Game == currentEngineGame);
-
-            if (refreshedEngine != null)
-            {
-                EngineComboBox.SelectedItem =
-                    refreshedEngine;
-
-                StatusText.Text =
-                    $"Found {EngineComboBox.Items.Count} engine(s).";
-            }
-            else if (EngineComboBox.Items.Count > 0)
-            {
-                StatusText.Text =
-                    $"Found {EngineComboBox.Items.Count} engine(s).";
-            }
-            else
-            {
-                StatusText.Text =
-                    "No engine(s) detected inside selected folder(s).";
-            }
-
-
-            // Refreshing engines can leave the same engine selected so the selection-changed
-            // event may not fire. Re-detect episodes explicitly so the episode refresh
-            // button and empty difficulty state stay in sync.
-            if (EngineComboBox.Items.Count > 0)
-            {
-                DetectMissionPacks(quakeFolder);
-                RefreshEpisodesButton.IsEnabled =
-                    MissionComboBox.Items.Count > 0;
-            }
+            StatusText.Text = EngineComboBox.Items.Count == 0
+                ? "No engine(s) detected inside selected folder(s)."
+                : $"Found {EngineComboBox.Items.Count} engine(s) and " +
+                  $"{MissionComboBox.Items.Count} episode(s).";
         });
     }
 
@@ -3367,8 +3487,32 @@ public partial class MainWindow : Window
 
             if (refreshedMissionPack != null)
             {
-                MissionComboBox.SelectedItem =
-                    refreshedMissionPack;
+                // Restore the previously selected episode without starting
+                // another delayed MissionComboBox selection operation.
+                detectingMissionPacks = true;
+                try
+                {
+                    MissionComboBox.SelectedItem =
+                        refreshedMissionPack;
+                }
+                finally
+                {
+                    detectingMissionPacks = false;
+                }
+
+                // Refresh the dependent selectors for the restored episode
+                // immediately, including the Demo enabled/disabled state.
+                DetectMaps();
+                DetectDemos();
+
+                if (!restoreMapSelectionCleared &&
+                    !restoreDifficultySelectionCleared &&
+                    DifficultyComboBox.Items.Count > 3)
+                {
+                    SelectNormalDifficultySilently();
+                }
+
+                UpdateDifficultyControlsState();
 
                 StatusText.Text =
                     $"Found {MissionComboBox.Items.Count} episode(s).";
@@ -3457,7 +3601,7 @@ public partial class MainWindow : Window
                 !restoreDifficultySelectionCleared &&
                 DifficultyComboBox.Items.Count > 3)
             {
-                DifficultyComboBox.SelectedIndex = 3;
+                SelectNormalDifficultySilently();
             }
 
             UpdateDifficultyControlsState();
@@ -3473,7 +3617,7 @@ public partial class MainWindow : Window
                 !restoreDifficultySelectionCleared &&
                 DifficultyComboBox.Items.Count > 3)
             {
-                DifficultyComboBox.SelectedIndex = 3;
+                SelectNormalDifficultySilently();
             }
 
             UpdateDifficultyControlsState();
@@ -3506,6 +3650,29 @@ public partial class MainWindow : Window
         return new System.Windows.Media.SolidColorBrush(
             (System.Windows.Media.Color)
                 System.Windows.Media.ColorConverter.ConvertFromString(hex));
+    }
+
+    private void SelectNormalDifficultySilently()
+    {
+        // Programmatic defaults should not be reported as a user changing
+        // the difficulty. Preserve the previous suppression state in case
+        // this is called while another restore operation is in progress.
+        bool previousSuppressSelectionStatusMessages =
+            suppressSelectionStatusMessages;
+
+        suppressSelectionStatusMessages = true;
+        try
+        {
+            if (DifficultyComboBox.Items.Count > 3)
+            {
+                DifficultyComboBox.SelectedIndex = 3;
+            }
+        }
+        finally
+        {
+            suppressSelectionStatusMessages =
+                previousSuppressSelectionStatusMessages;
+        }
     }
 
     private void SetupDifficultyOptions()
@@ -3554,7 +3721,7 @@ public partial class MainWindow : Window
             });
 
         // Normal is the default difficulty whenever a supported engine is available.
-        DifficultyComboBox.SelectedIndex = 3;
+        SelectNormalDifficultySilently();
         UpdateDifficultyControlsState();
     }
 
@@ -3562,8 +3729,25 @@ public partial class MainWindow : Window
         object sender,
         SelectionChangedEventArgs e)
     {
+        Difficulty? selectedDifficulty =
+            DifficultyComboBox.SelectedItem as Difficulty;
+
         UpdateDifficultyControlsState();
         UpdateCommandArguments();
+
+        // Set the message last so control/argument updates cannot overwrite it.
+        if (!restoringSavedSelections &&
+            !suppressSelectionStatusMessages)
+        {
+            StatusText.Text =
+                selectedDifficulty == null ||
+                string.Equals(
+                    selectedDifficulty.Name,
+                    "None",
+                    StringComparison.OrdinalIgnoreCase)
+                    ? "No difficulty selected."
+                    : $"{selectedDifficulty.Name} difficulty selected.";
+        }
     }
 
     private void DemoComboBox_SelectionChanged(
@@ -3792,12 +3976,12 @@ public partial class MainWindow : Window
 
         UpdateDifficultyControlsState();
 
-        StatusText.Text =
-            "Cleared demo selection.";
-
         SaveCurrentSettings();
 
         UpdateCommandArguments();
+
+        StatusText.Text =
+            "Cleared demo selection.";
     }
 
     private void CreateDesktopShortcutButton_Click(
@@ -4969,7 +5153,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(quakeFolder))
         {
             StatusText.Text =
-                "Please select your Quake folder.";
+                "Please select your local Quake folder.";
 
             System.Windows.MessageBox.Show(
                 "Please select your Quake folder first.",
@@ -5120,7 +5304,7 @@ public partial class MainWindow : Window
             Process.Start(startInfo);
 
             StatusText.Text =
-                $"{engine.Name} is set to run with custom settings.";
+                $"{engine.Name} is set to run in the background.";
 
             if (CloseAfterLaunchCheckBox.IsChecked == true)
             {

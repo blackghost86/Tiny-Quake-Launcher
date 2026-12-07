@@ -104,6 +104,8 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
 
     private bool suppressNoEpisodeWarning;
 
+    private bool suppressModeStatus;
+
     private readonly Profiles profiles =
         Profiles.Load("TQLauncherTab2Profiles.json");
 
@@ -241,6 +243,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
 
     private void LoadProfiles()
     {
+        bool previousLoadingProfiles = loadingProfiles;
         loadingProfiles = true;
 
         try
@@ -259,7 +262,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
         }
         finally
         {
-            loadingProfiles = false;
+            loadingProfiles = previousLoadingProfiles;
         }
     }
 
@@ -319,11 +322,15 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
         profiles.AddOrReplace(profile);
         profiles.Save("TQLauncherTab2Profiles.json");
 
-        LoadProfiles();
-
+        // Suppress SelectionChanged while refreshing the list and selecting
+        // the saved profile. Saving should not also trigger a profile load.
+        bool previousLoadingProfiles = loadingProfiles;
         loadingProfiles = true;
+
         try
         {
+            LoadProfiles();
+
             ProfileComboBoxMultiplayer.SelectedItem =
                 ProfileComboBoxMultiplayer.Items
                     .OfType<LauncherProfile>()
@@ -335,11 +342,11 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
         }
         finally
         {
-            loadingProfiles = false;
+            loadingProfiles = previousLoadingProfiles;
         }
 
         StatusTextMultiplayer.Text =
-            $"Saved {profile.Name} profile.";
+            $"{profile.Name} profile saved.";
     }
 
     private void DeleteProfileButtonMultiplayer_Click(
@@ -363,7 +370,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
                 $"Delete {profile.Name} profile?",
                 "Delete multiplayer profile",
                 MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
+                MessageBoxImage.Warning);
 
         if (result != MessageBoxResult.Yes)
         {
@@ -376,7 +383,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
         LoadProfiles();
 
         StatusTextMultiplayer.Text =
-            $"Deleted {profile.Name} profile.";
+            $"{profile.Name} profile deleted.";
     }
 
     private LauncherProfile CreateCurrentProfile(
@@ -598,7 +605,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
 
             // Status text for loading a custom multiplayer profile.
             StatusTextMultiplayer.Text =
-                $"Loaded {profile.Name} profile.";
+                $"{profile.Name} profile loaded.";
         }
         finally
         {
@@ -613,7 +620,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
         System.Windows.Window dialog =
             new()
             {
-                Title = "Save multiplayer profile",
+                Title = "Save profile",
                 Width = 360,
                 Height = 160,
                 WindowStartupLocation =
@@ -722,12 +729,89 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
             : null;
     }
 
+    private void ClearGameSelectionsForEmptyFolder()
+    {
+        bool previousRestoringState =
+            restoringSavedSelections;
+
+        restoringSavedSelections = true;
+
+        try
+        {
+            // Keep Profile populated, but clear every game-related selector.
+            ResolutionComboBoxMultiplayer.Items.Clear();
+            ResolutionComboBoxMultiplayer.SelectedIndex = -1;
+            ResolutionComboBoxMultiplayer.IsEnabled = true;
+
+            EngineComboBoxMultiplayer.Items.Clear();
+            EngineComboBoxMultiplayer.SelectedIndex = -1;
+            EngineComboBoxMultiplayer.IsEnabled = true;
+
+            MissionComboBoxMultiplayer.Items.Clear();
+            MissionComboBoxMultiplayer.SelectedIndex = -1;
+            MissionComboBoxMultiplayer.IsEnabled = true;
+            MissionComboBoxMultiplayer.ToolTip = null;
+
+            MapComboBoxMultiplayer.Items.Clear();
+            MapComboBoxMultiplayer.SelectedIndex = -1;
+            MapComboBoxMultiplayer.IsEnabled = true;
+            MapComboBoxMultiplayer.ToolTip = null;
+
+            ModeComboBoxMultiplayer.Items.Clear();
+            ModeComboBoxMultiplayer.SelectedIndex = -1;
+            ModeComboBoxMultiplayer.IsEnabled = true;
+
+            // Keep the XAML-defined variable choices intact and show no
+            // selection while leaving the dropdown available at startup.
+            LimitSettingComboBoxMultiplayer.SelectedIndex = -1;
+            LimitSettingComboBoxMultiplayer.IsEnabled = true;
+
+            restoreMapSelectionCleared = false;
+            restoreModeSelectionCleared = false;
+
+            UpdateModeControlsState();
+
+            // Keep the empty Mode selector available without an engine.
+            ModeComboBoxMultiplayer.IsEnabled = true;
+            ModeLabelMultiplayer.Foreground =
+                System.Windows.SystemColors.ControlTextBrush;
+
+            ClearResolutionButtonMultiplayer.IsEnabled = false;
+            ClearMapButtonMultiplayer.IsEnabled = false;
+            ClearModeButtonMultiplayer.IsEnabled = false;
+            ClearLimitSettingButtonMultiplayer.IsEnabled = false;
+            ClearExtraArgumentsButtonMultiplayer.IsEnabled = false;
+
+            RefreshEnginesButtonMultiplayer.IsEnabled = false;
+            RefreshEpisodesButtonMultiplayer.IsEnabled = false;
+
+            UpdateCommandArguments();
+        }
+        finally
+        {
+            restoringSavedSelections =
+                previousRestoringState;
+        }
+
+        ClearResolutionButtonMultiplayer.IsEnabled = false;
+        ClearMapButtonMultiplayer.IsEnabled = false;
+        ClearModeButtonMultiplayer.IsEnabled = false;
+        ClearLimitSettingButtonMultiplayer.IsEnabled = false;
+        ClearExtraArgumentsButtonMultiplayer.IsEnabled = false;
+
+        // With no valid game folder, show the folder prompt rather than
+        // the default empty-limit-selection status.
+        StatusTextMultiplayer.Text =
+            "Select your local Quake folder.";
+    }
+
     private void LoadSavedQuakeFolder()
     {
         try
         {
             if (!File.Exists(SettingsFile))
             {
+                ClearGameSelectionsForEmptyFolder();
                 return;
             }
 
@@ -740,13 +824,16 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
             if (settings == null ||
                 string.IsNullOrWhiteSpace(settings.QuakeFolder))
             {
+                ClearGameSelectionsForEmptyFolder();
                 return;
             }
 
             if (!Directory.Exists(settings.QuakeFolder))
             {
+                ClearGameSelectionsForEmptyFolder();
+
                 System.Windows.MessageBox.Show(
-                    "Quake folder was moved or deleted.",
+                    "Game folder was moved or deleted.",
                     "Multiplayer warning",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -1224,8 +1311,14 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
 
         if (!Directory.Exists(folder))
         {
-            StatusTextMultiplayer.Text =
-                $"Game folder not found:\n{folder}";
+            // Persist the entered path even though it does not currently exist.
+            SaveQuakeFolder(folder);
+
+            System.Windows.MessageBox.Show(
+                "Game folder not found. Try again.",
+                "Warning",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
             return;
         }
 
@@ -1616,6 +1709,14 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
         ClearResolutionButtonMultiplayer.IsEnabled =
             hasResolution;
 
+        if (ResolutionComboBoxMultiplayer.SelectedItem is Resolution selectedResolution)
+        {
+            StatusTextMultiplayer.Text =
+                selectedResolution.IsDefault
+                    ? "Default resolution selected."
+                    : $"{selectedResolution.DisplayName} resolution selected.";
+        }
+
         if (!restoringSavedSelections)
         {
             SaveCurrentSettings();
@@ -1943,7 +2044,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
                 .DetectMissionPacks(folder);
 
         // These names can represent separate Quake installations when a
-        // parent folder such as "Games" contains multiple Quake folders.
+        // parent folder such as "Games" contains multiple folders.
         // They are not QS/QSS episodes.
         detected.RemoveAll(
             missionPack =>
@@ -2109,6 +2210,11 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
     private void DetectQuakeInstallation(
         string quakeFolder)
     {
+        // A valid folder restores the variable selector without rebuilding
+        // or clearing its XAML-defined choices.
+        LimitSettingComboBoxMultiplayer.IsEnabled = true;
+        LimitSettingComboBoxMultiplayer.SelectedIndex = 0;
+
         suppressNoEpisodeWarning = true;
 
         try
@@ -2323,8 +2429,8 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
                 "No episode(s) detected inside selected folder(s).";
 
             // Apply the no-episode UI state before showing the warning so the
-            // refresh button and mode selector are already empty
-            // while the warning is being displayed.
+            // refresh button and mode selector are already empty while
+            // the warning is being displayed.
             RefreshEpisodesButtonMultiplayer.IsEnabled = false;
             ClearMapButtonMultiplayer.IsEnabled = false;
             ClearModeButtonMultiplayer.IsEnabled = false;
@@ -2934,7 +3040,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
             !Directory.Exists(quakeFolder))
         {
             StatusTextMultiplayer.Text =
-                "Select a valid Quake game folder first.";
+                "Select a valid Quake folder.";
             return;
         }
 
@@ -3053,7 +3159,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
         else if (MissionComboBoxMultiplayer.Items.Count > 0)
         {
             StatusTextMultiplayer.Text =
-                $"Found {MissionComboBoxMultiplayer.Items.Count} episode(s).";
+                $"{MissionComboBoxMultiplayer.Items.Count} episode(s).";
         }
         else
         {
@@ -3135,7 +3241,19 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
             !restoreModeSelectionCleared &&
             ModeComboBoxMultiplayer.Items.Count > 0)
         {
-            ModeComboBoxMultiplayer.SelectedIndex = 2;
+            // Changing the episode selects the default mode automatically.
+            // Do not show a separate status message for that change.
+            bool previousSuppressModeStatus = suppressModeStatus;
+            suppressModeStatus = true;
+
+            try
+            {
+                ModeComboBoxMultiplayer.SelectedIndex = 2;
+            }
+            finally
+            {
+                suppressModeStatus = previousSuppressModeStatus;
+            }
         }
 
         UpdateModeControlsState();
@@ -3306,6 +3424,26 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
         object sender,
         SelectionChangedEventArgs e)
     {
+        // Episode changes can select a default mode automatically.
+        // In that case, leave the status message untouched.
+        if (!suppressModeStatus)
+        {
+            if (ModeComboBoxMultiplayer.SelectedItem is MultiplayerMode mode &&
+                !string.Equals(
+                    mode.Name,
+                    "None",
+                    StringComparison.Ordinal))
+            {
+                StatusTextMultiplayer.Text =
+                    $"{mode.Name} mode selected.";
+            }
+            else
+            {
+                StatusTextMultiplayer.Text =
+                    "No mode selected.";
+            }
+        }
+
         UpdateModeControlsState();
         UpdateCommandArguments();
     }
@@ -4354,7 +4492,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
         if (string.IsNullOrWhiteSpace(quakeFolder))
         {
             StatusTextMultiplayer.Text =
-                "Please select your Quake folder.";
+                "Please select your local Quake folder.";
 
             System.Windows.MessageBox.Show(
                 "Please select your Quake folder first.",
@@ -4514,7 +4652,7 @@ public partial class MainWindowMultiplayer : System.Windows.Controls.UserControl
             Process.Start(startInfo);
 
             StatusTextMultiplayer.Text =
-                $"{engine.Name} is set to run with custom settings.";
+                $"{engine.Name} is set to run in the background.";
 
             if (CloseAfterLaunchCheckBoxMultiplayer.IsChecked == true)
             {

@@ -449,6 +449,7 @@
 
             </ComboBox>
 
+            <!-- Clear settings -->
             <Button
                 x:Name="ClearLimitSettingButtonMultiplayer"
                 Grid.Column="2"
@@ -629,7 +630,7 @@
                 x:Name="StatusTextMultiplayer"
                 Grid.Row="1"
                 Grid.Column="0"
-                Text="Select your Quake folder."
+                Text="Select your local Quake folder."
                 VerticalAlignment="Center"/>
 
             <!-- Vertical separator -->
@@ -638,7 +639,7 @@
                 Grid.Column="1"
                 Grid.RowSpan="2"
                 Width="1"
-                Margin="0,0,20,-8"
+                Margin="0,0,10,-8"
                 Background="#DEDEDE"
                 VerticalAlignment="Stretch"
                 IsHitTestVisible="False"/>
@@ -649,6 +650,7 @@
                 Grid.Row="1"
                 Grid.Column="2"
                 Text="Ready"
+                Margin="10,0,0,0"
                 Foreground="Black"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"/>
