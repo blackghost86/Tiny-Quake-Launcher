@@ -5,7 +5,7 @@
 A simple launcher designed to bring the Quake gaming experience together in one place. Easily manage your games with a focus on simplicity. Built with love for the Quake community, keeping the spirit of classic FPS gaming alive.
 
 # Preview
-<img width="380" height="699" alt="image" src="https://github.com/user-attachments/assets/5452a6e5-79fa-469b-a1a3-cc4dc0ad4b54" />
+<img width="380" height="697" alt="image" src="https://github.com/user-attachments/assets/60df3ab6-0e74-4a4e-80f4-551cf5907df7" />
 
 # Features
 - Runs Quake with custom settings from any local folder.
