@@ -45,6 +45,7 @@ All games:
 UI:
 - UI revamp for main window and its tabs - done (v1.4)
 - Revised footer and added status text - done (v1.6)
+- Revised some bottom messages - done (v1.7)
 
 Other:
 - Engine identification overhaul - done (v0.9.4)
@@ -65,6 +66,30 @@ Install .NET 10.0 Desktop Runtime if prompted.
 Changelog
 --------------------------------------------------------------------------
 Version history from the latest to the oldest version released.
+
+1.7
+---
+New features:
+- Open TQLauncher github link if you triple click version number.
+
+Refresh buttons:
+- Fixed refresh episode button displaying wrong difficulty message.
+- Fixed refresh episode button displaying wrong mode message.
+- Fixed refresh episode button displaying demo drop-down.
+
+Bug fixes:
+- Revised some status messages and added a few missing ones.
+- Fixed multiplayer tooltip display when drop-downs are selected.
+- Fixed drop-down values and clear buttons after restart.
+- Fixed status message when no valid folder is found.
+- Fixed profile save displaying two status texts.
+- Fixed variable drop-down not having values.
+
+Improvements:
+- Delete multiplayer profile is displayed as warning.
+- Added a warning if game folder does not exist.
+- Renamed startup folder error displayed.
+- Reduced the area for status text.
 
 1.6
 ---
