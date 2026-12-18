@@ -37,4 +37,4 @@ Install [.NET 10.0 Desktop Runtime](https://builds.dotnet.microsoft.com/dotnet/W
 - Thanks to [MaxED](https://github.com/m-x-d) and his Simple Quake Launcher 2.
 - Thanks to MrElusive for [Omicron Bots](https://www.slipseer.com/index.php?resources/omicron-bots.101/).
 - Thanks to Niehztog for restoring [Gladiator Bot](https://github.com/Niehztog/gladiator-bot-restored).
-- Testing by Ignacio-Hermoso-Bianchi (Nacho).
+- Stress tests by Ignacio-Hermoso-Bianchi.
